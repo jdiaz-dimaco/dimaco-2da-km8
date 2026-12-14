@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Auditoría Móvil — DIMACO</title>
+<script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f0f2f5;color:#1a1a2e}
+#wa-banner{display:none;background:#b71c1c;color:white;padding:12px 16px;font-size:13px;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:9999}
+#wa-banner strong{font-size:14px}
+#wa-banner button{background:white;color:#b71c1c;border:none;border-radius:6px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+#wa-banner .wa-x{background:transparent;color:rgba(255,255,255,.7);border:none;font-size:18px;cursor:pointer;margin-left:auto;padding:0 4px}
+.screen{display:none;min-height:100vh;flex-direction:column}
+.splash{background:#1a3a6b;color:white;padding:32px 20px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.splash-logo{font-size:52px;margin-bottom:12px}
+.splash-title{font-size:22px;font-weight:900;margin-bottom:4px}
+.splash-sub{font-size:13px;opacity:.75;margin-bottom:22px}
+.splash-info{background:rgba(255,255,255,.13);border-radius:10px;padding:14px 16px;margin-bottom:24px;width:100%;max-width:360px;font-size:13px;line-height:2.1;text-align:left}
+.inp-name{width:100%;max-width:360px;padding:14px;font-size:16px;border:none;border-radius:10px;text-align:center;font-weight:700;text-transform:uppercase;margin-bottom:14px}
+.btn-start{background:#43a047;color:white;border:none;border-radius:12px;padding:17px 32px;font-size:17px;font-weight:800;width:100%;max-width:360px;cursor:pointer}
+.topbar{background:#1a3a6b;color:white;padding:12px 14px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:100}
+.topbar-loc{font-size:16px;font-weight:900;flex:1}
+.topbar-prog{font-size:12px;opacity:.75;white-space:nowrap}
+.progress-bar{height:5px;background:rgba(0,0,0,.15)}
+.progress-fill{height:5px;background:#43a047;transition:width .3s}
+.loc-content{flex:1;padding:10px;overflow-y:auto}
+.prod-card{background:white;border-radius:10px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.prod-cod{font-size:10px;color:#888;font-weight:700;margin-bottom:2px}
+.prod-nom{font-size:13px;font-weight:700;color:#1a1a2e;margin-bottom:10px;line-height:1.35}
+.prod-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prod-sis{font-size:11px;color:#666;flex:1;min-width:80px}
+.prod-sis strong{color:#1a3a6b}
+.qty-inp{width:68px;padding:8px;border:2px solid #c5cae9;border-radius:8px;font-size:18px;font-weight:700;text-align:center;color:#1a3a6b}
+.qty-inp:focus{border-color:#1a3a6b;outline:none}
+.btn-ok{padding:10px 14px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;background:#e8f5e9;color:#2e7d32;white-space:nowrap}
+.btn-ok.confirmed{background:#2e7d32;color:white}
+.btn-remove{background:none;border:none;color:#ccc;font-size:20px;cursor:pointer;padding:4px 8px}
+.empty-loc{background:white;border-radius:10px;padding:20px;text-align:center;color:#aaa;font-size:13px;margin-bottom:10px}
+.btn-add{background:white;border:2px dashed #c5cae9;border-radius:10px;padding:14px;width:100%;font-size:13px;color:#7986cb;font-weight:700;cursor:pointer;margin-bottom:8px}
+.add-form{background:white;border-radius:10px;padding:14px;margin-bottom:10px;display:none}
+.add-form.open{display:block}
+.add-search-wrap{position:relative;margin-bottom:8px}
+.add-search{width:100%;padding:10px;border:1px solid #c5cae9;border-radius:8px;font-size:14px;box-sizing:border-box}
+.add-sugs{display:none;position:absolute;top:100%;left:0;right:0;background:white;border:1px solid #c5cae9;border-top:none;border-radius:0 0 8px 8px;max-height:220px;overflow-y:auto;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.sug-item{padding:10px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;display:flex;flex-direction:column}
+.sug-item:active{background:#e3f2fd}
+.sug-cod{font-size:10px;color:#7986cb;font-weight:700}
+.sug-nom{font-size:13px;color:#1a1a2e}
+.add-cant-inp{width:100%;padding:10px;border:1px solid #c5cae9;border-radius:8px;font-size:14px;margin-bottom:8px;box-sizing:border-box}
+.btn-add-confirm{background:#1a3a6b;color:white;border:none;border-radius:8px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;width:100%}
+.nav-bar{display:flex;gap:8px;padding:10px;background:white;border-top:1px solid #e0e0e0}
+.btn-nav{flex:1;padding:16px;border:1px solid #c5cae9;border-radius:10px;font-size:15px;font-weight:700;background:white;cursor:pointer}
+.btn-nav.primary{background:#1a3a6b;color:white;border-color:#1a3a6b}
+.btn-nav.success{background:#2e7d32;color:white;border-color:#2e7d32}
+.summary{background:#1a3a6b;color:white;padding:24px;flex:1;display:flex;flex-direction:column;align-items:center}
+.summary-title{font-size:21px;font-weight:900;margin-bottom:20px;text-align:center}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;width:100%;max-width:380px}
+.kpi{background:rgba(255,255,255,.13);border-radius:10px;padding:14px;text-align:center}
+.kpi-v{font-size:30px;font-weight:900}
+.kpi-l{font-size:11px;opacity:.8;margin-top:4px}
+.btn-export{background:#43a047;color:white;border:none;border-radius:12px;padding:18px;font-size:17px;font-weight:800;width:100%;max-width:380px;cursor:pointer;margin-bottom:10px}
+.btn-reiniciar{background:rgba(255,255,255,.15);color:white;border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:14px;font-size:14px;font-weight:700;width:100%;max-width:380px;cursor:pointer}
+.badge-nuevo{background:#ff6f00;color:white;font-size:9px;font-weight:800;padding:2px 5px;border-radius:4px;margin-left:5px;vertical-align:middle}
+.export-area{display:none;margin-top:12px;width:100%;max-width:380px}
+.export-ta{width:100%;height:110px;font-size:10px;font-family:monospace;border-radius:8px;border:none;padding:8px;box-sizing:border-box}
+.btn-fin-aqui{background:rgba(0,0,0,.12);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer}
+.err-box{background:#1a3a6b;color:white;padding:32px 20px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.err-box .em{font-size:44px;margin-bottom:14px}
+.cp-list-item{background:white;border-radius:10px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.1);display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:2px solid transparent}
+.cp-list-item.tocado{border-color:#c8e6c9}
+</style>
+</head>
+<body>
+
+<div id="wa-banner">
+  <div style="flex:1;line-height:1.6">
+    <strong>⚠ Para mejor funcionamiento, abre en Safari o Chrome</strong><br>
+    <span style="font-size:11px;opacity:.9">
+      🍎 <strong>iPhone:</strong> toca ⋯ o ⬆ (compartir) → <em>Abrir en Safari</em>.<br>
+      🤖 <strong>Android:</strong> toca ⋮ → <em>Abrir en Chrome</em>
+    </span>
+  </div>
+  <button class="wa-x" onclick="this.parentElement.style.display='none'">✕</button>
+</div>
+
+<div id="screen-error" class="screen" style="display:none">
+  <div class="err-box">
+    <div class="em">⚠️</div>
+    <div class="splash-title">Link inválido o incompleto</div>
+    <div class="splash-sub" id="err-msg" style="max-width:320px;margin-top:10px;opacity:.9">Pide al supervisor que te reenvíe el link completo por WhatsApp (a veces se corta al copiarlo).</div>
+  </div>
+</div>
+
+<div id="screen-splash" class="screen">
+  <div class="splash">
+    <div class="splash-logo" id="splash-logo">🏭</div>
+    <div class="splash-title" id="splash-title">Auditoría de Rack</div>
+    <div class="splash-sub">DIMACO — Control de Inventario</div>
+    <div class="splash-info" id="splash-info"></div>
+    <input id="inp-operario" class="inp-name" type="text" placeholder="Tu nombre (opcional)" autocomplete="off">
+    <div id="splash-err" style="display:none;color:#ffccbc;font-size:13px;margin-bottom:8px;padding:8px 12px;background:rgba(0,0,0,.3);border-radius:8px;width:100%;max-width:360px;text-align:left"></div>
+    <button id="btn-start" class="btn-start" type="button">▶ COMENZAR</button>
+  </div>
+</div>
+
+<div id="screen-audit" class="screen">
+  <div class="topbar"><div class="topbar-loc" id="topbar-loc">—</div><div class="topbar-prog" id="topbar-prog">0/0</div></div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div class="loc-content" id="loc-prods"></div>
+  <div style="padding:0 10px 4px">
+    <button id="btn-add-btn" type="button" class="btn-add">＋ Agregar producto no registrado</button>
+    <div class="add-form" id="add-form">
+      <div class="add-search-wrap">
+        <input id="add-buscar" class="add-search" type="text" placeholder="Busca por código SAP o descripción..." autocomplete="off">
+        <div id="add-sugs" class="add-sugs"></div>
+      </div>
+      <input id="add-cod-h" type="hidden">
+      <input id="add-nom-h" type="hidden">
+      <input id="add-cant" class="add-cant-inp" type="number" min="0" value="1" placeholder="Cantidad física">
+      <button id="btn-add-confirm" type="button" class="btn-add-confirm">✓ Agregar producto</button>
+    </div>
+  </div>
+  <div style="padding:0 10px 4px;text-align:right">
+    <button id="btn-finalizar-aqui" type="button" class="btn-fin-aqui">💾 Guardar y finalizar aquí</button>
+  </div>
+  <div class="nav-bar">
+    <button type="button" class="btn-nav" id="btn-ant" style="display:none">← Anterior</button>
+    <button type="button" class="btn-nav primary" id="btn-sig">Siguiente →</button>
+  </div>
+</div>
+
+<div id="screen-summary" class="screen">
+  <div class="summary">
+    <div class="summary-title">✅ Auditoría Guardada</div>
+    <div id="summary-parcial" style="display:none;background:rgba(255,152,0,.25);border:1px solid rgba(255,152,0,.5);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;line-height:1.7;text-align:left;width:100%;max-width:380px">
+      ⚠ <strong>Auditoría parcial</strong> — solo se exportarán las ubicaciones que revisaste. El supervisor verá exactamente cuáles se auditaron.
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-v" id="kpi-locs">—</div><div class="kpi-l" id="kpi-locs-lbl">Ubicaciones</div></div>
+      <div class="kpi"><div class="kpi-v" id="kpi-prods">—</div><div class="kpi-l">Productos</div></div>
+      <div class="kpi"><div class="kpi-v" id="kpi-ok" style="color:#81c784">—</div><div class="kpi-l">✓ Sin diferencias</div></div>
+      <div class="kpi"><div class="kpi-v" id="kpi-difs" style="color:#ff8a65">—</div><div class="kpi-l">⚠ Con diferencias</div></div>
+    </div>
+    <button id="btn-export" type="button" class="btn-export">⬇ Exportar resultados</button>
+    <button id="btn-reiniciar" type="button" class="btn-reiniciar">↺ Volver al inicio</button>
+    <div class="export-area" id="export-area">
+      <div id="export-instr" style="display:none;background:rgba(0,0,0,.35);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;line-height:1.7;text-align:left">
+        <strong>📋 No se pudo descargar el archivo (normal en WhatsApp/iPhone)</strong><br>
+        1. Toca el cuadro de texto de abajo para seleccionarlo todo<br>
+        2. Copia el texto (mantén presionado → Copiar todo)<br>
+        3. Pégalo en WhatsApp y envíaselo al supervisor<br>
+        4. El supervisor pega el texto en un archivo .json e importa
+      </div>
+      <textarea class="export-ta" id="export-ta" readonly onclick="this.select()" style="height:140px"></textarea>
+      <button type="button" id="btn-copy-json" style="margin-top:8px;background:white;color:#1a3a6b;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:700;width:100%;cursor:pointer">📋 Copiar todo el texto</button>
+    </div>
+    <p style="font-size:11px;opacity:.5;text-align:center;margin-top:10px">Envía el .json al supervisor para importarlo en la app</p>
+  </div>
+</div>
+
+<div id="screen-conteo" class="screen">
+  <div class="topbar"><div class="topbar-loc" id="cp-topbar-title">Conteo de Productos</div><div class="topbar-prog" id="cp-topbar-prog">0/0</div></div>
+  <div class="progress-bar"><div class="progress-fill" id="cp-progress-fill" style="width:0%"></div></div>
+  <div class="loc-content" id="cp-content">
+    <div style="padding:10px 10px 0 10px" id="cp-buscar-wrap">
+      <div class="add-search-wrap">
+        <input id="cp-buscar" class="add-search" type="text" placeholder="Busca por código SAP o descripción..." autocomplete="off">
+        <div id="cp-sugs" class="add-sugs"></div>
+      </div>
+      <div style="font-size:10px;color:#999;margin-top:4px" id="cp-buscar-hint">Busca y toca un producto para agregarlo y contarlo.</div>
+    </div>
+    <div id="cp-list-view"></div>
+    <div id="cp-detail-view" style="display:none"></div>
+  </div>
+  <div class="nav-bar" id="cp-list-nav">
+    <button type="button" class="btn-nav success" id="cp-btn-finalizar">✅ Finalizar conteo</button>
+  </div>
+  <div class="nav-bar" id="cp-detail-nav" style="display:none">
+    <button type="button" class="btn-nav" id="cp-btn-quitar" style="border-color:#e57373;color:#c62828">✕ Quitar producto</button>
+    <button type="button" class="btn-nav primary" id="cp-btn-volver">✓ Listo — volver a la lista</button>
+  </div>
+</div>
+
+<div id="screen-summary-cp" class="screen">
+  <div class="summary">
+    <div class="summary-title">✅ Conteo Guardado</div>
+    <div id="cp-summary-parcial" style="display:none;background:rgba(255,152,0,.25);border:1px solid rgba(255,152,0,.5);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;line-height:1.7;text-align:left;width:100%;max-width:380px">
+      ⚠ <strong>Conteo parcial</strong> — solo se exportan los productos que revisaste.
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-v" id="cp-kpi-total">—</div><div class="kpi-l" id="cp-kpi-total-lbl">Productos</div></div>
+      <div class="kpi"><div class="kpi-v" id="cp-kpi-ok" style="color:#81c784">—</div><div class="kpi-l">✓ Sin diferencias</div></div>
+      <div class="kpi"><div class="kpi-v" id="cp-kpi-difs" style="color:#ff8a65">—</div><div class="kpi-l">⚠ Con diferencias</div></div>
+      <div class="kpi"><div class="kpi-v" id="cp-kpi-noenc" style="color:#ffb74d">—</div><div class="kpi-l">❓ No encontrados</div></div>
+    </div>
+    <button id="cp-btn-export" type="button" class="btn-export">⬇ Exportar resultados</button>
+    <button id="cp-btn-reiniciar" type="button" class="btn-reiniciar">↺ Volver al inicio</button>
+    <div class="export-area" id="cp-export-area">
+      <div id="cp-export-instr" style="display:none;background:rgba(0,0,0,.35);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;line-height:1.7;text-align:left">
+        <strong>📋 No se pudo descargar el archivo (normal en WhatsApp/iPhone)</strong><br>
+        1. Toca el cuadro de texto de abajo para seleccionarlo todo<br>
+        2. Copia el texto (mantén presionado → Copiar todo)<br>
+        3. Pégalo en WhatsApp y envíaselo al supervisor<br>
+        4. El supervisor pega el texto en un archivo .json e importa
+      </div>
+      <textarea class="export-ta" id="cp-export-ta" readonly onclick="this.select()" style="height:140px"></textarea>
+      <button type="button" id="cp-btn-copy-json" style="margin-top:8px;background:white;color:#1a3a6b;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:700;width:100%;cursor:pointer">📋 Copiar todo el texto</button>
+    </div>
+    <p style="font-size:11px;opacity:.5;text-align:center;margin-top:10px">Envía el .json al supervisor para importarlo en la app</p>
+  </div>
+</div>
+
+<script>
+var _D=null,_UBICS=[],_idx=0,_op="",_R={},_visited=[];
+var _CPROD=[],_cpIdx=0,_cpR={};
+
+function _el(id){return document.getElementById(id);}
+function _showScr(id){
+  ["screen-error","screen-splash","screen-audit","screen-summary","screen-conteo","screen-summary-cp"].forEach(function(s){
+    var el=_el(s); if(el) el.style.display="none";
+  });
+  var t=_el(id); if(t) t.style.display="flex";
+}
+
+function _cargarDatos(){
+  var hash=(location.hash||"").slice(1);
+  if(!hash){
+    _D = {_tipo:"conteo_producto_v1", _generado:new Date().toISOString(), operarioSugerido:"", productos:[]};
+    _CPROD = [];
+    _cpR = {};
+    _el('splash-logo').textContent = '🔍';
+    _el('splash-title').textContent = 'Conteo Libre';
+    _el('splash-info').innerHTML =
+      '<div>🔎 Busca los productos que quieras contar</div>'+
+      '<div>📍 Anota la cantidad y en qué ubicaciones los encontraste</div>';
+    _showScr('screen-splash');
+    return;
+  }
+  var json;
+  try{
+    json = LZString.decompressFromEncodedURIComponent(hash);
+    if(!json) throw new Error("vacío");
+  }catch(e){ _mostrarError("No se pudo leer el link (dato corrupto)."); return; }
+  try{
+    _D = JSON.parse(json);
+  }catch(e){ _mostrarError("El link llegó incompleto o dañado."); return; }
+  if(!_D || (_D._tipo!=="auditoria_movil_v1" && _D._tipo!=="conteo_producto_v1")){
+    _mostrarError("Este link no corresponde a una auditoría válida.");
+    return;
+  }
+  _op = _D.operarioSugerido||"";
+  var fechaGen = _D._generado ? new Date(_D._generado).toLocaleDateString('es-CL') : '';
+  var opStr = _op ? ('<div>👷 <strong>'+_op+'</strong></div>') : '';
+  if(_D._tipo==="conteo_producto_v1"){
+    _CPROD = _D.productos||[];
+    _CPROD.forEach(function(p){ _cpR[p.cod] = {hallazgos:[], tocado:false}; });
+    _el('splash-logo').textContent = '📦';
+    _el('splash-title').textContent = 'Conteo de Productos';
+    _el('splash-info').innerHTML =
+      '<div>🔢 <strong>'+_CPROD.length+'</strong> producto'+(_CPROD.length!==1?'s':'')+' a contar</div>'+
+      '<div>📅 '+fechaGen+'</div>'+opStr;
+  } else {
+    _UBICS = Object.keys(_D.ubicaciones);
+    _UBICS.forEach(function(u){
+      _R[u]=(_D.ubicaciones[u]||[]).map(function(p){
+        return{cod:p.cod,nombre:p.nombre,cantSistema:p.cantSistema,cantFisica:p.cantSistema,confirmado:false,esNuevo:false};
+      });
+    });
+    var totalU = _UBICS.length;
+    _el('splash-logo').textContent = '🏭';
+    _el('splash-title').textContent = 'Auditoría de Rack';
+    _el('splash-info').innerHTML =
+      '<div>📍 <strong>Zona '+_D.zona+'</strong> — '+(_D.nombreZona||'')+'</div>'+
+      '<div>📦 <strong>'+(_D.racks||[]).length+'</strong> rack'+((_D.racks||[]).length!==1?'s':'')+' · <strong>'+totalU+'</strong> ubicaciones</div>'+
+      '<div>📅 '+fechaGen+'</div>'+opStr;
+    _el('topbar-prog').textContent = '0/'+totalU;
+  }
+  if(_op) _el('inp-operario').value = _op;
+  _showScr('screen-splash');
+}
+
+function _mostrarError(msg){
+  _el('err-msg').textContent = msg;
+  _showScr('screen-error');
+}
+
+function comenzar(){
+  try{
+    var n=(_el("inp-operario").value||"").trim().toUpperCase()||"OPERARIO";
+    _op=n;
+    if(_D._tipo==="conteo_producto_v1"){
+      cpRenderLista(); _showScr("screen-conteo");
+    } else {
+      _idx=0; renderLoc(); _showScr("screen-audit");
+    }
+  }catch(e){
+    var err=_el("splash-err");
+    if(err){err.textContent="Error: "+e.message;err.style.display="block";}
+  }
+}
+function makeProdCard(p,i){
+  var diff=p.cantFisica-p.cantSistema;
+  var card=document.createElement("div"); card.className="prod-card";
+  var cDiv=document.createElement("div"); cDiv.className="prod-cod"; cDiv.textContent=p.cod;
+  if(p.esNuevo){var b=document.createElement("span");b.className="badge-nuevo";b.textContent="NUEVO";cDiv.appendChild(b);}
+  card.appendChild(cDiv);
+  var nDiv=document.createElement("div"); nDiv.className="prod-nom"; nDiv.textContent=p.nombre||p.cod;
+  card.appendChild(nDiv);
+  var row=document.createElement("div"); row.className="prod-row";
+  var sDiv=document.createElement("div"); sDiv.className="prod-sis";
+  var dc=diff>0?"#1565c0":"#c62828";
+  sDiv.innerHTML="Sistema: <strong>"+p.cantSistema+"</strong>"+(diff!==0?" <span style='color:"+dc+";font-weight:800'>"+( diff>0?"+":"")+diff+"</span>":"");
+  row.appendChild(sDiv);
+  var inp=document.createElement("input"); inp.className="qty-inp"; inp.type="number"; inp.min="0"; inp.value=p.cantFisica;
+  if(diff!==0) inp.style.borderColor=dc;
+  (function(ii){inp.addEventListener("input",function(){_R[_UBICS[_idx]][ii].cantFisica=+this.value;renderLoc();});})(i);
+  row.appendChild(inp);
+  var okB=document.createElement("button"); okB.type="button";
+  okB.className="btn-ok"+(p.confirmado?" confirmed":""); okB.textContent=p.confirmado?"✓ OK":"OK";
+  (function(ii){okB.addEventListener("click",function(){_R[_UBICS[_idx]][ii].confirmado=!_R[_UBICS[_idx]][ii].confirmado;renderLoc();});})(i);
+  row.appendChild(okB);
+  if(p.esNuevo){
+    var rmB=document.createElement("button"); rmB.type="button"; rmB.className="btn-remove"; rmB.textContent="✕";
+    (function(ii){rmB.addEventListener("click",function(){_R[_UBICS[_idx]].splice(ii,1);renderLoc();});})(i);
+    row.appendChild(rmB);
+  }
+  card.appendChild(row);
+  return card;
+}
+function renderLoc(){
+  var ubic=_UBICS[_idx];
+  if(_visited.indexOf(ubic)<0) _visited.push(ubic);
+  var prods=_R[ubic]||[];
+  var pct=_UBICS.length?Math.round((_idx/_UBICS.length)*100):0;
+  _el("topbar-loc").textContent=ubic;
+  _el("topbar-prog").textContent=(_idx+1)+" / "+_UBICS.length;
+  _el("progress-fill").style.width=pct+"%";
+  var cont=_el("loc-prods"); cont.innerHTML="";
+  if(!prods.length){
+    var emp=document.createElement("div"); emp.className="empty-loc";
+    emp.innerHTML="📭 <strong>Vacía en sistema</strong><br><small>Si hay productos físicos aquí, agrégalos abajo</small>";
+    cont.appendChild(emp);
+  } else {
+    prods.forEach(function(p,i){ cont.appendChild(makeProdCard(p,i)); });
+  }
+  _el("btn-ant").style.display=_idx===0?"none":"";
+  var isLast=_idx===_UBICS.length-1;
+  _el("btn-sig").textContent=isLast?"✅ Finalizar":"Siguiente →";
+  _el("btn-sig").className="btn-nav "+(isLast?"success":"primary");
+}
+function anterior(){if(_idx>0){_idx--;renderLoc();}}
+function siguiente(){if(_idx<_UBICS.length-1){_idx++;renderLoc();}else{mostrarResumen();}}
+function mostrarResumen(){
+  var tp=0,ok=0,difs=0,nuevos=0;
+  _visited.forEach(function(u){(_R[u]||[]).forEach(function(p){
+    tp++;if(p.esNuevo)nuevos++;else if(p.cant===p.cantSistema&&p.confirmado)ok++;else difs++;
+  });});
+  var parcial=_visited.length<_UBICS.length;
+  _el("kpi-locs").textContent=_visited.length+(parcial?" / "+_UBICS.length:"");
+  _el("kpi-locs-lbl").textContent=parcial?"Auditadas (parcial)":"Ubicaciones";
+  _el("kpi-prods").textContent=tp;
+  _el("kpi-ok").textContent=ok; _el("kpi-difs").textContent=difs+nuevos;
+  var alerta=_el("summary-parcial"); if(alerta) alerta.style.display=parcial?"block":"none";
+  _showScr("screen-summary");
+}
+function exportar(){
+  var resUbics={}; _visited.forEach(function(u){ if(_R[u]) resUbics[u]=_R[u]; });
+  var res={_tipo:"auditoria_movil_v1",_fecha:new Date().toISOString(),operario:_op,zona:_D.zona,racks:_D.racks,ubicaciones:resUbics,_visitadas:_visited.length,_totalUbics:_UBICS.length};
+  var json=JSON.stringify(res,null,2);
+  var ok=false;
+  try{
+    var blob=new Blob([json],{type:"application/json"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");
+    a.href=url; a.download="resultado_"+_D.zona+"_"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url); ok=true;
+  }catch(e){}
+  var ea=_el("export-area"); var ta=_el("export-ta");
+  if(ea) ea.style.display="block";
+  if(ta){ ta.value=json; setTimeout(function(){ta.select();},200); }
+  var msg=_el("export-instr");
+  if(msg) msg.style.display=ok?"none":"block";
+}
+var _CAT_REMOTO=null;
+function _cargarCatalogoRemoto(){
+  fetch("catalogo.json",{cache:"no-store"})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(data){ if(data) _CAT_REMOTO=data; })
+    .catch(function(){});
+}
+var _UBICS_VALIDAS=[];
+function _cargarUbicacionesRemoto(){
+  fetch("ubicaciones.json",{cache:"no-store"})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(data){ if(Array.isArray(data)) _UBICS_VALIDAS=data; })
+    .catch(function(){});
+}
+// Colorea el input según si el texto actual coincide EXACTO con una ubicación real conocida.
+// Si aún no cargó ubicaciones.json (o está vacío), no se marca nada — no bloquea al operario.
+function _ubicValidarBorde(inpEl, val){
+  if(!_UBICS_VALIDAS.length || !val){ inpEl.style.borderColor="#c5cae9"; return; }
+  inpEl.style.borderColor = (_UBICS_VALIDAS.indexOf(String(val).toUpperCase())>-1) ? "#66bb6a" : "#e57373";
+}
+var _ubicTimer=null;
+// Sugiere ubicaciones reales que contienen lo tecleado (ej. "01-06" encuentra "A-01-06-01", "A-01-06-02", ...).
+function _ubicSugerir(q, sugsEl, onPick){
+  clearTimeout(_ubicTimer);
+  _ubicTimer=setTimeout(function(){
+    var query=(q||"").trim().toUpperCase();
+    if(query.length<2 || !_UBICS_VALIDAS.length){ sugsEl.style.display="none"; return; }
+    var m=_UBICS_VALIDAS.filter(function(u){ return u.indexOf(query)>-1; }).slice(0,20);
+    if(!m.length){ sugsEl.innerHTML='<div style="padding:10px 12px;font-size:12px;color:#999">Sin coincidencias reales — revisa el código</div>'; sugsEl.style.display="block"; return; }
+    sugsEl.innerHTML="";
+    m.forEach(function(code){
+      var it=document.createElement("div"); it.className="sug-item";
+      it.innerHTML='<span class="sug-cod" style="font-family:monospace;font-size:13px;color:#1a3a6b">'+code+'</span>';
+      it.addEventListener("mousedown",function(e){e.preventDefault();});
+      it.addEventListener("click",function(){ onPick(code); });
+      sugsEl.appendChild(it);
+    });
+    sugsEl.style.display="block";
+  },200);
+}
+// Normaliza una entrada del catálogo remoto: soporta el formato nuevo {n,s,u} (nombre/stock/ubicaciones)
+// y el formato viejo (string = solo nombre), por si catalogo.json aún no se ha vuelto a subir.
+function _catInfo(cod){
+  if(!_CAT_REMOTO) return null;
+  var raw=_CAT_REMOTO[cod];
+  if(raw==null) return null;
+  if(typeof raw==="string") return {nombre:raw, stock:null, ubics:[]};
+  return {
+    nombre: raw.n||"",
+    stock: (typeof raw.s==="number") ? raw.s : null,
+    ubics: (raw.u||[]).map(function(x){ return {ubic:x[0], cantidad:x[1]}; })
+  };
+}
+var _bTimer=null;
+function buscarProd(){
+  clearTimeout(_bTimer);
+  _bTimer=setTimeout(function(){
+    var q=(_el("add-buscar").value||"").trim().toLowerCase();
+    var res=_el("add-sugs");
+    if(!res) return;
+    if(q.length<2){res.style.display="none";return;}
+    var m=[];
+    if(_CAT_REMOTO){
+      for(var cod in _CAT_REMOTO){
+        if(m.length>=30) break;
+        var info=_catInfo(cod);
+        var nombre=info?info.nombre:"";
+        if(cod.toLowerCase().indexOf(q)>-1||nombre.toLowerCase().indexOf(q)>-1) m.push({cod:cod,nombre:nombre,stock:info?info.stock:null});
+      }
+    }
+    if(!m.length){
+      var cat=(_D&&_D.catalogo)||[];
+      m=cat.filter(function(p){
+        if(!p.cod) return false;
+        return p.cod.toLowerCase().indexOf(q)>-1||(p.nombre||"").toLowerCase().indexOf(q)>-1;
+      }).slice(0,30);
+    }
+    if(!m.length){res.style.display="none";return;}
+    res.innerHTML="";
+    m.forEach(function(p){
+      var it=document.createElement("div"); it.className="sug-item";
+      var sc=document.createElement("span"); sc.className="sug-cod"; sc.textContent=p.cod+(p.stock!=null?" · stock "+p.stock:"");
+      var sn=document.createElement("span"); sn.className="sug-nom"; sn.textContent=p.nombre||"";
+      it.appendChild(sc); it.appendChild(sn);
+      it.addEventListener("mousedown",function(e){e.preventDefault();});
+      it.addEventListener("click",function(){
+        _el("add-buscar").value=p.cod+" — "+(p.nombre||"");
+        _el("add-cod-h").value=p.cod;
+        _el("add-nom-h").value=p.nombre||"";
+        res.style.display="none";
+        _el("add-cant").focus();
+      });
+      res.appendChild(it);
+    });
+    res.style.display="block";
+  },250);
+}
+function confirmarAgregar(){
+  var cod=(_el("add-cod-h").value||"").trim().toUpperCase();
+  var nom=(_el("add-nom-h").value||"").trim();
+  if(!cod){
+    var raw=(_el("add-buscar").value||"").trim().toUpperCase();
+    if(raw) cod=raw;
+  }
+  if(!cod){alert("Busca y selecciona un producto, o escribe el código SAP directamente");return;}
+  var cant=+(_el("add-cant").value)||1;
+  _R[_UBICS[_idx]].push({cod:cod,nombre:nom||cod,cantSistema:0,cantFisica:cant,confirmado:true,esNuevo:true});
+  _el("add-buscar").value=""; _el("add-cod-h").value=""; _el("add-nom-h").value=""; _el("add-cant").value="1";
+  _el("add-sugs").style.display="none";
+  _el("add-form").classList.remove("open");
+  renderLoc();
+}
+function finalizarAqui(){
+  if(!_visited.length){alert("Aún no has revisado ninguna ubicación.");return;}
+  mostrarResumen();
+}
+function showAddForm(){
+  var f=_el("add-form"); f.classList.toggle("open");
+  if(f.classList.contains("open")) _el("add-buscar").focus();
+}
+
+// ==================== CONTEO DE PRODUCTOS (por SKU, lista libre) ====================
+function cpRenderLista(){
+  _el('cp-detail-view').style.display='none';
+  _el('cp-list-view').style.display='block';
+  _el('cp-list-nav').style.display='flex';
+  _el('cp-detail-nav').style.display='none';
+  var buscWrap=_el('cp-buscar-wrap'); if(buscWrap) buscWrap.style.display='block';
+  _el('cp-topbar-title').textContent='Conteo de Productos';
+
+  if(!_CPROD.length){
+    _el('cp-list-view').innerHTML='<div class="empty-loc">🔍 Sin productos todavía.<br><small>Usa el buscador de arriba para agregar el primero.</small></div>';
+    _el('cp-topbar-prog').textContent='0 / 0';
+    _el('cp-progress-fill').style.width='0%';
+    return;
+  }
+
+  var html=_CPROD.map(function(p,i){
+    var st=_cpR[p.cod];
+    var total=st.hallazgos.reduce(function(s,h){return s+(+h.cantidad||0);},0);
+    var estado=!st.tocado
+      ? '<span style="color:#aaa;font-size:11px">Pendiente</span>'
+      : (total>0
+          ? '<span style="color:#2e7d32;font-weight:700;font-size:11px">✓ '+total+'</span>'
+          : '<span style="color:#e65100;font-weight:700;font-size:11px">❓ No encontrado</span>');
+    return '<div class="cp-list-item'+(st.tocado?' tocado':'')+'" data-idx="'+i+'">'
+      +'<div><div class="prod-cod">'+p.cod+'</div><div class="prod-nom" style="margin-bottom:0">'+(p.nombre||p.cod)+'</div>'
+      +'<div style="font-size:11px;color:#888">Sistema: '+p.cantSistema+'</div></div>'
+      +'<div style="display:flex;align-items:center;gap:8px">'+estado
+      +'<button type="button" class="btn-remove cp-del-btn" data-idx="'+i+'" title="Quitar producto de este conteo">✕</button></div></div>';
+  }).join('');
+  var wrap=_el('cp-list-view'); wrap.innerHTML=html;
+  Array.prototype.forEach.call(wrap.querySelectorAll('.cp-list-item'),function(el){
+    el.addEventListener('click',function(){ cpAbrirDetalle(+el.dataset.idx); });
+  });
+  Array.prototype.forEach.call(wrap.querySelectorAll('.cp-del-btn'),function(btn){
+    btn.addEventListener('click',function(e){ e.stopPropagation(); cpQuitarProductoLista(+btn.dataset.idx); });
+  });
+
+  var contados=_CPROD.filter(function(p){return _cpR[p.cod].tocado;}).length;
+  _el('cp-topbar-prog').textContent=contados+' / '+_CPROD.length;
+  _el('cp-progress-fill').style.width=(_CPROD.length?Math.round(contados/_CPROD.length*100):0)+'%';
+}
+
+// Quita un producto completo del conteo (por si se eligió por error o ya no hace falta auditarlo).
+function cpQuitarProductoLista(idx){
+  var p=_CPROD[idx];
+  if(!p) return;
+  if(!confirm('¿Quitar "'+p.cod+' — '+(p.nombre||'')+'" de este conteo?')) return;
+  delete _cpR[p.cod];
+  _CPROD.splice(idx,1);
+  cpRenderLista();
+}
+function cpAbrirDetalle(idx){
+  _cpIdx=idx;
+  var p=_CPROD[_cpIdx];
+  var st=_cpR[p.cod];
+  st.tocado=true;
+
+  _el('cp-list-view').style.display='none';
+  _el('cp-list-nav').style.display='none';
+  var buscWrap2=_el('cp-buscar-wrap'); if(buscWrap2) buscWrap2.style.display='none';
+  _el('cp-detail-view').style.display='block';
+  _el('cp-detail-nav').style.display='flex';
+  _el('cp-topbar-title').textContent=p.cod;
+
+  var cont=_el('cp-detail-view'); cont.innerHTML="";
+
+  var card=document.createElement("div"); card.className="prod-card";
+  var cDiv=document.createElement("div"); cDiv.className="prod-cod"; cDiv.textContent=p.cod;
+  card.appendChild(cDiv);
+  var nDiv=document.createElement("div"); nDiv.className="prod-nom"; nDiv.textContent=p.nombre||p.cod;
+  card.appendChild(nDiv);
+  var sisDiv=document.createElement("div"); sisDiv.style.cssText="font-size:12px;color:#666;margin-bottom:8px";
+  sisDiv.innerHTML="Sistema: <strong>"+p.cantSistema+"</strong> unidades";
+  card.appendChild(sisDiv);
+  if(p.ubicsSistema && p.ubicsSistema.length){
+    var hint=document.createElement("div");
+    hint.style.cssText="font-size:11px;color:#7986cb;margin-bottom:4px;background:#f0f2ff;padding:8px;border-radius:8px";
+    hint.innerHTML="📍 Según sistema debería estar en: "+p.ubicsSistema.map(function(u){return u.ubic+" ("+u.cantidad+")";}).join(", ");
+    card.appendChild(hint);
+  }
+  cont.appendChild(card);
+
+  var rowsWrap=document.createElement("div"); rowsWrap.id="cp-rows";
+  cont.appendChild(rowsWrap);
+  cpRenderRows();
+
+  var addBtn=document.createElement("button"); addBtn.type="button"; addBtn.className="btn-add";
+  addBtn.textContent="＋ Agregar ubicación encontrada";
+  addBtn.addEventListener("click",function(){ st.hallazgos.push({ubic:"",cantidad:0}); cpRenderRows(); cpActualizarTotal(); });
+  cont.appendChild(addBtn);
+
+  var totalDiv=document.createElement("div"); totalDiv.id="cp-total";
+  totalDiv.style.cssText="text-align:center;font-size:15px;font-weight:800;color:#1a3a6b;margin-top:6px";
+  cont.appendChild(totalDiv);
+  cpActualizarTotal();
+}
+function cpRenderRows(){
+  var p=_CPROD[_cpIdx];
+  var st=_cpR[p.cod];
+  var wrap=_el("cp-rows"); if(!wrap) return;
+  wrap.innerHTML="";
+  if(!st.hallazgos.length){
+    var emp=document.createElement("div"); emp.className="empty-loc";
+    emp.innerHTML="📭 Sin ubicaciones agregadas todavía.<br><small>Toca \"Agregar ubicación encontrada\" o déjalo así si no lo encontraste.</small>";
+    wrap.appendChild(emp);
+    return;
+  }
+  st.hallazgos.forEach(function(h,i){
+    var row=document.createElement("div"); row.className="prod-row"; row.style.marginBottom="8px";
+
+    var ubicWrap=document.createElement("div"); ubicWrap.className="add-search-wrap"; ubicWrap.style.cssText="flex:2;min-width:130px;margin-bottom:0";
+    var ubicInp=document.createElement("input"); ubicInp.type="text"; ubicInp.placeholder="Ubicación (ej A-01-02-03)"; ubicInp.autocomplete="off";
+    ubicInp.value=h.ubic;
+    ubicInp.style.cssText="width:100%;padding:8px;border:2px solid #c5cae9;border-radius:8px;font-size:13px;box-sizing:border-box";
+    var ubicSugs=document.createElement("div"); ubicSugs.className="add-sugs";
+    (function(hh,inpEl,sugsEl){
+      _ubicValidarBorde(inpEl, hh.ubic);
+      inpEl.addEventListener("input",function(){
+        hh.ubic=this.value;
+        _ubicValidarBorde(inpEl, hh.ubic);
+        _ubicSugerir(this.value, sugsEl, function(code){
+          inpEl.value=code; hh.ubic=code;
+          _ubicValidarBorde(inpEl, code);
+          sugsEl.style.display="none";
+        });
+      });
+      inpEl.addEventListener("blur",function(){ setTimeout(function(){ sugsEl.style.display="none"; },250); });
+    })(h, ubicInp, ubicSugs);
+    ubicWrap.appendChild(ubicInp); ubicWrap.appendChild(ubicSugs);
+    row.appendChild(ubicWrap);
+
+    var qtyInp=document.createElement("input"); qtyInp.type="number"; qtyInp.min="0"; qtyInp.className="qty-inp"; qtyInp.value=h.cantidad;
+    qtyInp.addEventListener("input",function(){ h.cantidad=+this.value||0; cpActualizarTotal(); });
+    row.appendChild(qtyInp);
+    var rmB=document.createElement("button"); rmB.type="button"; rmB.className="btn-remove"; rmB.textContent="✕";
+    rmB.addEventListener("click",function(){ st.hallazgos.splice(i,1); cpRenderRows(); cpActualizarTotal(); });
+    row.appendChild(rmB);
+    wrap.appendChild(row);
+  });
+}
+var _cpBTimer=null;
+function cpBuscarProd(){
+  clearTimeout(_cpBTimer);
+  _cpBTimer=setTimeout(function(){
+    var q=(_el("cp-buscar").value||"").trim().toLowerCase();
+    var res=_el("cp-sugs");
+    if(!res) return;
+    if(q.length<2){res.style.display="none";return;}
+    if(!_CAT_REMOTO){
+      var hint=_el("cp-buscar-hint");
+      if(hint) hint.textContent="No se pudo cargar el catálogo completo — verifica tu conexión e intenta de nuevo.";
+      res.style.display="none";
+      return;
+    }
+    var m=[];
+    for(var cod in _CAT_REMOTO){
+      if(m.length>=30) break;
+      var info=_catInfo(cod);
+      var nombre=info?info.nombre:"";
+      if(cod.toLowerCase().indexOf(q)>-1||nombre.toLowerCase().indexOf(q)>-1) m.push({cod:cod,info:info});
+    }
+    if(!m.length){res.innerHTML='<div style="padding:10px 12px;font-size:12px;color:#999">Sin resultados</div>';res.style.display="block";return;}
+    res.innerHTML="";
+    m.forEach(function(p){
+      var yaAgregado=_CPROD.some(function(x){return x.cod===p.cod;});
+      var it=document.createElement("div"); it.className="sug-item";
+      var sc=document.createElement("span"); sc.className="sug-cod";
+      sc.textContent=p.cod+(p.info&&p.info.stock!=null?" · stock "+p.info.stock:"")+(yaAgregado?" ✓ ya agregado":"");
+      var sn=document.createElement("span"); sn.className="sug-nom"; sn.textContent=(p.info&&p.info.nombre)||"";
+      it.appendChild(sc); it.appendChild(sn);
+      it.addEventListener("mousedown",function(e){e.preventDefault();});
+      it.addEventListener("click",function(){
+        cpAgregarDesdeBusqueda(p.cod,p.info);
+        _el("cp-buscar").value="";
+        res.style.display="none";
+      });
+      res.appendChild(it);
+    });
+    res.style.display="block";
+  },250);
+}
+// Agrega (o abre, si ya estaba) un producto encontrado por el buscador libre y va directo
+// a la pantalla de detalle para anotar cantidad y ubicaciones — así de simple: buscar → tocar → contar.
+function cpAgregarDesdeBusqueda(cod, info){
+  var idx=-1;
+  _CPROD.forEach(function(x,i){ if(x.cod===cod) idx=i; });
+  if(idx<0){
+    _CPROD.push({
+      cod:cod,
+      nombre:(info&&info.nombre)||cod,
+      cantSistema:(info&&info.stock!=null)?info.stock:0,
+      ubicsSistema:(info&&info.ubics)||[]
+    });
+    _cpR[cod]={hallazgos:[],tocado:false};
+    idx=_CPROD.length-1;
+  }
+  cpAbrirDetalle(idx);
+}
+function cpActualizarTotal(){
+  var p=_CPROD[_cpIdx]; var st=_cpR[p.cod];
+  var total=st.hallazgos.reduce(function(s,h){return s+(+h.cantidad||0);},0);
+  var d=_el("cp-total"); if(d) d.textContent="Total contado: "+total;
+}
+function cpFinalizar(){
+  if(!_CPROD.some(function(p){return _cpR[p.cod].tocado;})){
+    alert("Aún no has revisado ningún producto.");
+    return;
+  }
+  cpMostrarResumen();
+}
+function cpMostrarResumen(){
+  var sinDif=0, conDif=0, noEnc=0, pendientes=0;
+  _CPROD.forEach(function(p){
+    var st=_cpR[p.cod];
+    if(!st.tocado){ pendientes++; return; }
+    var total=st.hallazgos.reduce(function(s,h){return s+(+h.cantidad||0);},0);
+    if(!st.hallazgos.length || total===0) noEnc++;
+    else if(total===p.cantSistema) sinDif++;
+    else conDif++;
+  });
+  var contados=_CPROD.length-pendientes;
+  _el("cp-kpi-total").textContent=contados+(pendientes?" / "+_CPROD.length:"");
+  _el("cp-kpi-total-lbl").textContent=pendientes?"Contados (parcial)":"Productos";
+  _el("cp-kpi-ok").textContent=sinDif;
+  _el("cp-kpi-difs").textContent=conDif;
+  _el("cp-kpi-noenc").textContent=noEnc;
+  var alerta=_el("cp-summary-parcial");
+  if(alerta) alerta.style.display=pendientes>0?"block":"none";
+  _showScr("screen-summary-cp");
+}
+function cpExportar(){
+  var tocados=_CPROD.filter(function(p){return _cpR[p.cod].tocado;});
+  var productos=tocados.map(function(p){
+    var st=_cpR[p.cod];
+    var hallazgos=st.hallazgos.filter(function(h){return h.ubic || h.cantidad;});
+    var cantContada=hallazgos.reduce(function(s,h){return s+(+h.cantidad||0);},0);
+    return {cod:p.cod,nombre:p.nombre,cantSistema:p.cantSistema,hallazgos:hallazgos,cantContada:cantContada};
+  });
+  var res={_tipo:"conteo_producto_v1",_fecha:new Date().toISOString(),operario:_op,productos:productos,_contados:tocados.length,_totalProductos:_CPROD.length};
+  var json=JSON.stringify(res,null,2);
+  var ok=false;
+  try{
+    var blob=new Blob([json],{type:"application/json"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");
+    a.href=url; a.download="conteo_productos_"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url); ok=true;
+  }catch(e){}
+  var ea=_el("cp-export-area"); var ta=_el("cp-export-ta");
+  if(ea) ea.style.display="block";
+  if(ta){ ta.value=json; setTimeout(function(){ta.select();},200); }
+  var msg=_el("cp-export-instr");
+  if(msg) msg.style.display=ok?"none":"block";
+}
+
+document.addEventListener("DOMContentLoaded",function(){
+  _cargarDatos();
+  _cargarCatalogoRemoto();
+  _cargarUbicacionesRemoto();
+  if(!_D) return;
+  function _on(id,ev,fn){var el=_el(id);if(el)el.addEventListener(ev,fn);}
+  _on("btn-start","click",comenzar);
+  _on("btn-ant","click",anterior);
+  _on("btn-sig","click",siguiente);
+  _on("btn-finalizar-aqui","click",finalizarAqui);
+  _on("btn-add-btn","click",showAddForm);
+  _on("btn-add-confirm","click",confirmarAgregar);
+  var buscEl=_el("add-buscar");
+  if(buscEl){
+    buscEl.addEventListener("input",buscarProd);
+    buscEl.addEventListener("blur",function(){setTimeout(function(){var s=_el("add-sugs");if(s)s.style.display="none";},300);});
+  }
+  _on("btn-export","click",exportar);
+  _on("btn-reiniciar","click",function(){location.reload();});
+  _on("btn-copy-json","click",function(){
+    var ta=_el("export-ta"); if(!ta||!ta.value) return;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(function(){
+        var b=_el("btn-copy-json"); if(b){b.textContent="✅ Copiado";setTimeout(function(){b.textContent="📋 Copiar todo el texto";},2500);}
+      }).catch(function(){ta.select();document.execCommand("copy");});
+    } else { ta.select(); document.execCommand("copy"); }
+  });
+  var cpBuscEl=_el("cp-buscar");
+  if(cpBuscEl){
+    cpBuscEl.addEventListener("input",cpBuscarProd);
+    cpBuscEl.addEventListener("blur",function(){setTimeout(function(){var s=_el("cp-sugs");if(s)s.style.display="none";},300);});
+  }
+  _on("cp-btn-finalizar","click",cpFinalizar);
+  _on("cp-btn-volver","click",cpRenderLista);
+  _on("cp-btn-quitar","click",function(){ cpQuitarProductoLista(_cpIdx); });
+  _on("cp-btn-export","click",cpExportar);
+  _on("cp-btn-reiniciar","click",function(){location.reload();});
+  _on("cp-btn-copy-json","click",function(){
+    var ta=_el("cp-export-ta"); if(!ta||!ta.value) return;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(function(){
+        var b=_el("cp-btn-copy-json"); if(b){b.textContent="✅ Copiado";setTimeout(function(){b.textContent="📋 Copiar todo el texto";},2500);}
+      }).catch(function(){ta.select();document.execCommand("copy");});
+    } else { ta.select(); document.execCommand("copy"); }
+  });
+  var ua=navigator.userAgent||"";
+  var esWebView=ua.indexOf("WhatsApp")>-1||ua.indexOf("FBAN")>-1||ua.indexOf("Instagram")>-1||(ua.indexOf("wv")>-1&&ua.indexOf("Android")>-1);
+  if(esWebView){var b=_el("wa-banner");if(b)b.style.display="flex";}
+});
+</script>
+</body>
+</html>
