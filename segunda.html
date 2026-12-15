@@ -383,12 +383,18 @@ function botonFoto(it,camara,ic,tx){
 }
 
 /* ── Envío ── */
+var _archivoListo=null;
+function prepararArchivo(){
+  _archivoListo=null;
+  armarArchivo().then(function(f){ _archivoListo=f; }).catch(function(){ _archivoListo=null; });
+}
 function resumen(){
   $("k-items").textContent=S.items.length;
   $("k-unid").textContent=S.items.reduce(function(s,i){return s+(+i.cant||0);},0);
   $("k-fotos").textContent=S.items.reduce(function(s,i){return s+i.fotos.length;},0);
   $("k-inc").textContent=S.items.filter(function(i){return falta(i).length;}).length;
   show("scr-fin");
+  prepararArchivo(); /* deja el archivo listo para compartir al instante (Android exige compartir dentro del gesto) */
 }
 function armarArchivo(){
   return Promise.all(S.items.map(function(it){
@@ -410,6 +416,14 @@ function enviar(soloBajar){
   if(!S.items.length){alert("No hay productos anotados.");return;}
   var inc=S.items.filter(function(i){return falta(i).length;}).length;
   if(inc && !confirm(inc+" producto(s) están incompletos (sin cantidad, estado o fecha). ¿Enviar igual?")) return;
+  /* Camino rápido: el archivo ya está listo -> comparte DENTRO del gesto (Android no lo bloquea) */
+  if(!soloBajar && _archivoListo && navigator.canShare && navigator.canShare({files:[_archivoListo]})){
+    var fl=_archivoListo;
+    navigator.share({files:[fl],title:"2da selección "+S.op,text:"Registro 2da selección — "+S.op}).catch(function(e){
+      if(e && e.name!=="AbortError"){ descargar(fl); alert("No se pudo abrir Compartir. Se descargó el archivo: búscalo en Descargas y envíalo por WhatsApp como documento (📎 → Documento)."); }
+    });
+    return;
+  }
   $("overlay").style.display="flex";
   armarArchivo().then(function(f){
     $("overlay").style.display="none";
