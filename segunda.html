@@ -82,6 +82,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .btn-big{background:#25d366;color:white;border:none;border-radius:12px;padding:18px;font-size:17px;font-weight:800;width:100%;max-width:380px;margin-bottom:10px}
 .nota{font-size:12px;opacity:.85;line-height:1.6;max-width:380px;text-align:left;background:rgba(0,0,0,.2);border-radius:10px;padding:10px 12px;margin-top:12px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:500;color:white;font-weight:800;font-size:15px}
+#modal-wa{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:600;padding:18px}
+#modal-wa .box{background:#fff;color:#1a1a2e;border-radius:16px;max-width:380px;width:100%;padding:22px;text-align:left;max-height:90vh;overflow:auto}
+#modal-wa h3{font-size:18px;margin-bottom:8px}
+#modal-wa .fname{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:9px 11px;font-size:12px;word-break:break-all;margin:10px 0;font-weight:700;color:#1b5e20}
+#modal-wa ol{margin:10px 0 14px 18px;font-size:14px;line-height:1.75}
+#modal-wa .btn-wa{background:#25d366;color:#fff;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:800;width:100%;margin-bottom:8px}
+#modal-wa .btn-x{background:transparent;color:#555;border:1px solid #ccc;border-radius:12px;font-size:14px;font-weight:700;width:100%;padding:12px}
 </style>
 </head>
 <body>
@@ -97,7 +104,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <div class="splash-logo">♻️</div>
     <div class="splash-title">Productos de 2da Selección</div>
     <div class="splash-sub">DIMACO — CD KM8 · Venta bodega</div>
-    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 2</div>
+    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 3</div>
     <div class="splash-info">
       🔎 Busca el producto escribiendo partes del nombre<br>
       &nbsp;&nbsp;&nbsp;&nbsp;(ej: <em>puerta asturiana 90</em>)<br>
@@ -155,6 +162,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 </div>
 
 <div class="overlay" id="overlay">Procesando…</div>
+
+<div id="modal-wa">
+  <div class="box">
+    <h3>✅ Archivo guardado en Descargas</h3>
+    <div style="font-size:13px;opacity:.85">Tu registro quedó guardado en el teléfono. Ahora mándalo por WhatsApp como <strong>documento</strong>:</div>
+    <div class="fname" id="wa-fname">archivo.json</div>
+    <ol>
+      <li>Toca <strong>Abrir WhatsApp</strong> y entra al chat de quien te pasó el link.</li>
+      <li>Toca el <strong>clip 📎</strong> → <strong>Documento</strong>.</li>
+      <li>Busca en <strong>Descargas</strong> el archivo de arriba y <strong>envíalo</strong>.</li>
+    </ol>
+    <button type="button" class="btn-wa" id="btn-abrir-wa">📲 Abrir WhatsApp</button>
+    <button type="button" class="btn-x" id="btn-cerrar-wa">Ya lo envié / Cerrar</button>
+  </div>
+</div>
 
 <script>
 /* ════════════════════════════════════════════════════════════════════
@@ -420,27 +442,32 @@ function enviar(soloBajar){
   if(!S.items.length){alert("No hay productos anotados.");return;}
   var inc=S.items.filter(function(i){return falta(i).length;}).length;
   if(inc && !confirm(inc+" producto(s) están incompletos (sin cantidad, estado o fecha). ¿Enviar igual?")) return;
-  /* Camino rápido: el archivo ya está listo -> comparte DENTRO del gesto (Android no lo bloquea) */
+  /* Camino rápido: el archivo ya está listo -> intenta compartir DENTRO del gesto */
   if(!soloBajar && _archivoListo && navigator.canShare && navigator.canShare({files:[_archivoListo]})){
     var fl=_archivoListo;
     navigator.share({files:[fl],title:"2da selección "+S.op,text:"Registro 2da selección — "+S.op}).catch(function(e){
-      if(e && e.name!=="AbortError"){ descargar(fl); alert("No se pudo abrir Compartir. Se descargó el archivo: búscalo en Descargas y envíalo por WhatsApp como documento (📎 → Documento)."); }
+      if(e && e.name!=="AbortError"){ descargar(fl); mostrarModalWA(fl); }
     });
     return;
   }
+  /* Respaldo universal: descarga SIEMPRE y muestra instrucciones claras (funciona en cualquier teléfono) */
   $("overlay").style.display="flex";
-  armarArchivo().then(function(f){
+  var listo = _archivoListo ? Promise.resolve(_archivoListo) : armarArchivo();
+  listo.then(function(f){
     $("overlay").style.display="none";
-    var mb=(f.size/1048576).toFixed(1);
     if(!soloBajar && navigator.canShare && navigator.canShare({files:[f]})){
       navigator.share({files:[f],title:"2da selección "+S.op,text:"Registro 2da selección — "+S.op}).catch(function(e){
-        if(e && e.name!=="AbortError"){ descargar(f); alert("No se pudo abrir el menú de compartir. Se descargó el archivo ("+mb+" MB): búscalo en Descargas y envíalo por WhatsApp como documento."); }
+        if(e && e.name!=="AbortError"){ descargar(f); mostrarModalWA(f); }
       });
     } else {
       descargar(f);
-      alert("Se descargó el archivo ("+mb+" MB).\n\nEn WhatsApp: 📎 → Documento → busca “"+f.name+"” en Descargas.");
+      mostrarModalWA(f);
     }
   }).catch(function(e){$("overlay").style.display="none";alert("Error al preparar el archivo: "+e.message);});
+}
+function mostrarModalWA(f){
+  $("wa-fname").textContent=f.name;
+  $("modal-wa").style.display="flex";
 }
 
 /* ── Arranque ── */
@@ -466,6 +493,8 @@ document.addEventListener("DOMContentLoaded",function(){
   $("btn-fin").addEventListener("click",function(){ if(!S.items.length){alert("Todavía no anotas productos.");return;} resumen(); });
   $("btn-enviar").addEventListener("click",function(){enviar(false);});
   $("btn-bajar").addEventListener("click",function(){enviar(true);});
+  $("btn-abrir-wa").addEventListener("click",function(){ try{ window.location.href="whatsapp://send"; }catch(e){ window.open("https://wa.me/","_blank"); } });
+  $("btn-cerrar-wa").addEventListener("click",function(){ $("modal-wa").style.display="none"; });
   $("btn-volver").addEventListener("click",function(){renderLista();show("scr-lista");});
   $("btn-nuevo").addEventListener("click",function(){
     if(!confirm("Esto BORRA todo lo anotado en este teléfono (productos y fotos).\n\n¿Ya enviaste el archivo?")) return;
