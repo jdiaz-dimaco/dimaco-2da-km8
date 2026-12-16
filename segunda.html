@@ -110,7 +110,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <div class="splash-logo">♻️</div>
     <div class="splash-title">Productos de 2da Selección</div>
     <div class="splash-sub">DIMACO — CD KM8 · Venta bodega</div>
-    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 3</div>
+    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 4</div>
     <div class="splash-info">
       🔎 Busca el producto escribiendo partes del nombre<br>
       &nbsp;&nbsp;&nbsp;&nbsp;(ej: <em>puerta asturiana 90</em>)<br>
@@ -435,8 +435,12 @@ function armarArchivo(){
     });
   })).then(function(items){
     var res={_tipo:"segunda_seleccion_v1",_fecha:new Date().toISOString(),operario:S.op,bodega:"51",items:items};
-    var nom="2da_seleccion_"+(S.op||"OPERARIO").replace(/[^A-Z0-9]+/gi,"_")+"_"+new Date().toISOString().slice(0,16).replace(/[-:T]/g,"")+".json";
-    return new File([JSON.stringify(res)],nom,{type:"application/json"});
+    // .txt / text/plain: Android SOLO permite compartir por navigator.share un
+    // conjunto de tipos "seguros", y application/json NO está en esa lista (por eso
+    // antes caía a "descargar" aunque fuera Chrome). text/plain SÍ se puede compartir.
+    // El contenido sigue siendo JSON; el importador de la app lo lee por contenido.
+    var nom="2da_seleccion_"+(S.op||"OPERARIO").replace(/[^A-Z0-9]+/gi,"_")+"_"+new Date().toISOString().slice(0,16).replace(/[-:T]/g,"")+".txt";
+    return new File([JSON.stringify(res)],nom,{type:"text/plain"});
   });
 }
 function descargar(f){
