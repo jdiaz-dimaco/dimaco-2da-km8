@@ -110,7 +110,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <div class="splash-logo">♻️</div>
     <div class="splash-title">Productos de 2da Selección</div>
     <div class="splash-sub">DIMACO — CD KM8 · Venta bodega</div>
-    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 4</div>
+    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 5</div>
     <div class="splash-info">
       🔎 Busca el producto escribiendo partes del nombre<br>
       &nbsp;&nbsp;&nbsp;&nbsp;(ej: <em>puerta asturiana 90</em>)<br>
@@ -163,7 +163,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <button type="button" class="btn-sec" id="btn-volver">← Volver a la lista</button>
     <button type="button" class="btn-sec" id="btn-nuevo" style="margin-top:22px;border-color:#ef9a9a;color:#ffcdd2">🧹 Empezar un registro nuevo</button>
     <div class="nota" id="nota-envio">El archivo lleva las fotos adentro. Mándaselo a quien te pasó el link; él lo importa en la app.<br>
-      Tu registro <strong>queda guardado en este teléfono</strong> hasta que toques “Empezar un registro nuevo”.</div>
+      Cuando lo envíes, la lista <strong>se vacía sola</strong> para que no lo mandes dos veces y puedas empezar otro.</div>
   </div>
 </div>
 
@@ -448,6 +448,26 @@ function descargar(f){
   a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function(){URL.revokeObjectURL(u);},3000);
 }
+/* Limpia el registro recién enviado (productos + fotos), conservando el nombre
+   del operario. Se llama SOLO cuando el envío ya se concretó, para que no le
+   siga apareciendo lo que ya mandó y no lo reenvíe por error. */
+function limpiarRegistro(){
+  try{ fotosClear(); }catch(e){}
+  S={op:S.op,items:[],creado:null};
+  guardar();
+  _archivoListo=null;
+}
+/* El envío se concretó: limpia y deja al operario en una lista vacía, listo para
+   empezar otro registro. */
+function finEnviado(){
+  limpiarRegistro();
+  var m=$("modal-wa"); if(m) m.style.display="none";
+  var ov=$("overlay"); if(ov) ov.style.display="none";
+  renderLista();
+  show("scr-lista");
+  var sc=$("splash-cont"); if(sc) sc.style.display="none";
+  try{ alert("✅ Registro enviado. La lista quedó vacía — puedes empezar uno nuevo cuando quieras."); }catch(e){}
+}
 function enviar(soloBajar){
   if(!S.items.length){alert("No hay productos anotados.");return;}
   var inc=S.items.filter(function(i){return falta(i).length;}).length;
@@ -455,7 +475,7 @@ function enviar(soloBajar){
   /* Camino rápido: el archivo ya está listo -> intenta compartir DENTRO del gesto */
   if(!soloBajar && _archivoListo && navigator.canShare && navigator.canShare({files:[_archivoListo]})){
     var fl=_archivoListo;
-    navigator.share({files:[fl],title:"2da selección "+S.op,text:"Registro 2da selección — "+S.op}).catch(function(e){
+    navigator.share({files:[fl],title:"2da selección "+S.op,text:"Registro 2da selección — "+S.op}).then(function(){ finEnviado(); },function(e){
       if(e && e.name!=="AbortError"){ descargar(fl); mostrarModalWA(fl); }
     });
     return;
@@ -466,7 +486,7 @@ function enviar(soloBajar){
   listo.then(function(f){
     $("overlay").style.display="none";
     if(!soloBajar && navigator.canShare && navigator.canShare({files:[f]})){
-      navigator.share({files:[f],title:"2da selección "+S.op,text:"Registro 2da selección — "+S.op}).catch(function(e){
+      navigator.share({files:[f],title:"2da selección "+S.op,text:"Registro 2da selección — "+S.op}).then(function(){ finEnviado(); },function(e){
         if(e && e.name!=="AbortError"){ descargar(f); mostrarModalWA(f); }
       });
     } else {
@@ -504,7 +524,12 @@ document.addEventListener("DOMContentLoaded",function(){
   $("btn-enviar").addEventListener("click",function(){enviar(false);});
   $("btn-bajar").addEventListener("click",function(){enviar(true);});
   $("btn-abrir-wa").addEventListener("click",function(){ try{ window.location.href="whatsapp://send"; }catch(e){ window.open("https://wa.me/","_blank"); } });
-  $("btn-cerrar-wa").addEventListener("click",function(){ $("modal-wa").style.display="none"; });
+  $("btn-cerrar-wa").addEventListener("click",function(){
+    $("modal-wa").style.display="none";
+    if(confirm("¿Ya enviaste el archivo por WhatsApp?\n\nSi ya lo mandaste, limpio la lista para que no lo reenvíes.\n(Si todavía no, toca Cancelar y queda guardado.)")){
+      finEnviado();
+    }
+  });
   $("btn-volver").addEventListener("click",function(){renderLista();show("scr-lista");});
   $("btn-nuevo").addEventListener("click",function(){
     if(!confirm("Esto BORRA todo lo anotado en este teléfono (productos y fotos).\n\n¿Ya enviaste el archivo?")) return;
