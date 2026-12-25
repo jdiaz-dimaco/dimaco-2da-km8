@@ -113,7 +113,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <div class="splash-logo">♻️</div>
     <div class="splash-title">Productos de 2da Selección</div>
     <div class="splash-sub">DIMACO — CD KM8 · Venta bodega</div>
-    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 6</div>
+    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 7</div>
     <div class="splash-info">
       🔎 Busca el producto escribiendo partes del nombre<br>
       &nbsp;&nbsp;&nbsp;&nbsp;(ej: <em>puerta asturiana 90</em>)<br>
@@ -165,7 +165,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <button type="button" class="btn-sec" id="btn-bajar">⬇ Solo descargar el archivo</button>
     <button type="button" class="btn-sec" id="btn-volver">← Volver a la lista</button>
     <button type="button" class="btn-sec" id="btn-nuevo" style="margin-top:22px;border-color:#ef9a9a;color:#ffcdd2">🧹 Empezar un registro nuevo</button>
-    <div class="nota" id="nota-envio">El archivo lleva las fotos adentro. Mándaselo a quien te pasó el link; él lo importa en la app.<br>
+    <div class="nota" id="nota-envio">El archivo lleva las fotos adentro. Mándaselo a José por WhatsApp; él lo importa en la app.<br>
       Cuando lo envíes, la lista <strong>se vacía sola</strong> para que no lo mandes dos veces y puedas empezar otro.</div>
   </div>
 </div>
@@ -178,7 +178,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <div style="font-size:13px;opacity:.85">Tu registro quedó guardado en el teléfono. Ahora mándalo por WhatsApp como <strong>documento</strong>:</div>
     <div class="fname" id="wa-fname">archivo.json</div>
     <ol>
-      <li>Toca <strong>Abrir WhatsApp</strong> y entra al chat de quien te pasó el link.</li>
+      <li>Toca <strong>Abrir WhatsApp</strong>: te deja directo en el chat de José.</li>
       <li>Toca el <strong>clip 📎</strong> → <strong>Documento</strong>.</li>
       <li>Busca en <strong>Descargas</strong> el archivo de arriba y <strong>envíalo</strong>.</li>
     </ol>
@@ -204,6 +204,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
    documento. Por eso no hay "copiar texto": con fotos no cabe.
    ════════════════════════════════════════════════════════════════════ */
 var LS_KEY="dimaco_ss2_km8_estado";
+var WA_NUMERO="56974886661";   // WhatsApp de José — destino del archivo. Sin +, sin espacios ni guiones.
+var WA_NOMBRE="José";
 var ESTADOS=[["ROTO","💥 Roto"],["VENCIDO","⏰ Vencido"],["MALO","⚠ Malo / dañado"],["MANIP","✋ Daño manipulación"],["PROVEED","🚚 Daño proveedor"],["YALE","🔒 Daño Yale"],["OTRO","❓ Otro"]];
 var MAX_FOTOS=4, FOTO_LADO=1100, FOTO_CALIDAD=0.6;
 
@@ -526,7 +528,10 @@ document.addEventListener("DOMContentLoaded",function(){
   $("btn-fin").addEventListener("click",function(){ if(!S.items.length){alert("Todavía no anotas productos.");return;} resumen(); });
   $("btn-enviar").addEventListener("click",function(){enviar(false);});
   $("btn-bajar").addEventListener("click",function(){enviar(true);});
-  $("btn-abrir-wa").addEventListener("click",function(){ try{ window.location.href="whatsapp://send"; }catch(e){ window.open("https://wa.me/","_blank"); } });
+  $("btn-abrir-wa").addEventListener("click",function(){
+    var txt=encodeURIComponent("Hola "+WA_NOMBRE+", te envío el registro de 2da selección. Ahora adjunto el archivo 📎");
+    window.location.href="https://wa.me/"+WA_NUMERO+"?text="+txt;
+  });
   $("btn-cerrar-wa").addEventListener("click",function(){
     $("modal-wa").style.display="none";
     if(confirm("¿Ya enviaste el archivo por WhatsApp?\n\nSi ya lo mandaste, limpio la lista para que no lo reenvíes.\n(Si todavía no, toca Cancelar y queda guardado.)")){
