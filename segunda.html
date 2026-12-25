@@ -113,7 +113,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
     <div class="splash-logo">♻️</div>
     <div class="splash-title">Productos de 2da Selección</div>
     <div class="splash-sub">DIMACO — CD KM8 · Venta bodega</div>
-    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 7</div>
+    <div style="font-size:11px;opacity:.6;margin-top:4px">versión 8</div>
     <div class="splash-info">
       🔎 Busca el producto escribiendo partes del nombre<br>
       &nbsp;&nbsp;&nbsp;&nbsp;(ej: <em>puerta asturiana 90</em>)<br>
@@ -425,11 +425,26 @@ function prepararArchivo(){
   _archivoListo=null;
   armarArchivo().then(function(f){ _archivoListo=f; }).catch(function(){ _archivoListo=null; });
 }
+// true si el teléfono puede compartir el archivo directo (hoja de WhatsApp);
+// false en los que solo permiten descargar — ahí avisamos ANTES para no confundir.
+function _puedeCompartir(){
+  try{ return !!(navigator.canShare && navigator.canShare({files:[new File(["x"],"t.txt",{type:"text/plain"})]})); }
+  catch(e){ return false; }
+}
 function resumen(){
   $("k-items").textContent=S.items.length;
   $("k-unid").textContent=S.items.reduce(function(s,i){return s+(+i.cant||0);},0);
   $("k-fotos").textContent=S.items.reduce(function(s,i){return s+i.fotos.length;},0);
   $("k-inc").textContent=S.items.filter(function(i){return falta(i).length;}).length;
+  // Adapta el botón y la nota según lo que el teléfono permite, ANTES de tocar enviar.
+  var btn=$("btn-enviar"), nota=$("nota-envio");
+  if(_puedeCompartir()){
+    btn.textContent="📤 Enviar archivo (WhatsApp)";
+    nota.innerHTML='El archivo lleva las fotos adentro. Al tocar enviar, elige <strong>WhatsApp</strong> y el <strong>chat de José</strong>.<br>Cuando lo envíes, la lista <strong>se vacía sola</strong> para no mandarlo dos veces.';
+  } else {
+    btn.textContent="⬇ Descargar y enviar por WhatsApp";
+    nota.innerHTML='⚠ Este teléfono <strong>no envía directo</strong>: el archivo se <strong>descargará</strong> y luego lo mandas por WhatsApp como documento. Te guío paso a paso.<br>La lista se vacía cuando confirmes que lo enviaste.';
+  }
   show("scr-fin");
   prepararArchivo(); /* deja el archivo listo para compartir al instante (Android exige compartir dentro del gesto) */
 }
